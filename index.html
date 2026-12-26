@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Scan & Go - Prototipe Interaktif</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #10B981;
+      --primary-dark: #059669;
+      --primary-light: #ECFDF5;
+      --bg: #F9FAFB;
+      --surface: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #E5E7EB;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    /* Container responsif penuh di HP, tampilan mobile-frame di desktop */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Header mendukung Safe Area iPhone & Android */
+    .app-header {
+      background: var(--surface);
+      padding: calc(12px + env(safe-area-inset-top)) 20px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .brand { font-size: 18px; font-weight: 800; color: var(--primary-dark); }
+    .header-title { font-size: 16px; font-weight: 700; color: var(--text); }
+    .icon-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .screen.active { display: flex; }
+
+    .content {
+      flex: 1;
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .bottom-bar {
+      background: var(--surface);
+      padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.98); background: var(--primary-dark); }
+    .btn-primary:disabled { background: #9CA3AF; box-shadow: none; cursor: not-allowed; }
+
+    .btn-outline {
+      width: 100%;
+      min-height: 48px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid #D1D5DB;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Screen 1: Home */
+    .banner {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .guide-item {
+      background: var(--primary-light);
+      border: 1px solid #A7F3D0;
+      border-radius: 12px;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #065F46;
+    }
+    .menu-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #F3F4F6;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+    }
+    .menu-row:last-child { border-bottom: none; }
+
+    /* Screen 2: Scanner */
+    .scanner-area {
+      flex: 1;
+      background: #1F2937;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      color: #FFFFFF;
+      gap: 14px;
+    }
+    .scan-box {
+      width: 230px;
+      height: 230px;
+      margin: auto;
+      border: 3px solid var(--primary);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.06);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+    .scan-box:active { transform: scale(0.96); }
+    .scan-line {
+      width: 85%;
+      height: 2px;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+    }
+    .quick-scan-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .chip-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #F9FAFB;
+      padding: 7px 12px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .toast {
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+      color: #065F46;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+    }
+
+    /* Screen 3: Cart */
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #F3F4F6;
+    }
+    .cart-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .qty-control { display: flex; align-items: center; gap: 10px; }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Screen 4 & 5: QR & Exit Pass */
+    .qr-box {
+      width: 170px;
+      height: 170px;
+      margin: 12px auto;
+      border: 2px dashed var(--primary);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 12px;
+      background: #FFFFFF;
+    }
+    .badge-lunas {
+      background: #D1FAE5;
+      color: #065F46;
+      padding: 12px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- LAYAR 1: BERANDA -->
+    <section id="screen-home" class="screen active">
+      <div class="app-header">
+        <div class="brand">▣ Scan & Go</div>
+        <span style="font-size:12px; background:#FEF3C7; color:#92400E; padding:4px 10px; border-radius:99px; font-weight:700;">★ 450 Poin</span>
+      </div>
+      <div class="content">
+        <div>
+          <p style="font-size:12px; color:var(--muted);">Selamat Datang,</p>
+          <h2 style="font-size:19px; font-weight:800;">Halo, Ahmad!</h2>
+        </div>
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:14px; font-weight:700;">Supermarket Rejeki</div>
+            <div style="font-size:11px; color:var(--muted);">Cabang Jakarta Pusat</div>
+          </div>
+          <span style="font-size:12px; color:var(--primary-dark); font-weight:700;">● Buka</span>
+        </div>
+        <div class="banner">
+          <h3 style="font-size:16px; font-weight:800; margin-bottom:4px;">Belanja Tanpa Antre,<br>Scan & Bayar Sendiri!</h3>
+          <p style="font-size:12px; opacity:0.9;">Pindai barcode produk langsung dari HP Anda.</p>
+        </div>
+        <div>
+          <div style="font-size:13px; font-weight:700;">Cara Belanja Cepat</div>
+          <div class="guide-grid">
+            <div class="guide-item">1. Scan<br><span style="font-weight:400; font-size:10px;">Barcode</span></div>
+            <div class="guide-item">2. Bayar<br><span style="font-weight:400; font-size:10px;">Via QRIS</span></div>
+            <div class="guide-item">3. Exit Pass<br><span style="font-weight:400; font-size:10px;">Tunjukkan QR</span></div>
+          </div>
+        </div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="menu-row"><span>Riwayat Belanja</span><span>›</span></div>
+          <div class="menu-row"><span>Promo Hari Ini</span><span>›</span></div>
+          <div class="menu-row"><span>Bantuan & Panduan</span><span>›</span></div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn-primary" onclick="goTo('screen-scan')">▣ Mulai Scan Belanja</button>
+      </div>
+    </section>
+
+    <!-- LAYAR 2: SCAN BARCODE -->
+    <section id="screen-scan" class="screen">
+      <div class="app-header">
+        <button class="icon-btn" onclick="goTo('screen-home')">←</button>
+        <div class="header-title">Pindai Barcode</div>
+        <button class="icon-btn" style="font-size:15px;" onclick="toggleFlash(this)">⚡</button>
+      </div>
+      <div class="scanner-area">
+        <div style="text-align:center; font-size:12px; color:#D1D5DB;">
+          Ketuk kotak kamera atau pilih produk di bawah untuk simulasi scan
+        </div>
+
+        <div class="scan-box" onclick="simulateScan(0)">
+          <div style="background:#FFF; color:#111; padding:10px 16px; border-radius:8px; font-weight:800; font-size:12px; margin-bottom:14px;">
+            ||||| |||| ||||| ||||<br>
+            <span style="font-size:10px; font-weight:500;">8 998866 200314</span>
+          </div>
+          <div class="scan-line"></div>
+        </div>
+
+        <div class="quick-scan-chips">
+          <button class="chip-btn" onclick="simulateScan(0)">+ Indomie (Rp 3.100)</button>
+          <button class="chip-btn" onclick="simulateScan(1)">+ Teh Botol (Rp 4.500)</button>
+          <button class="chip-btn" onclick="simulateScan(2)">+ Roti Tawar (Rp 16.500)</button>
+        </div>
+
+        <div class="toast" id="scan-toast">
+          <div style="font-weight:800;">✓ Siap Memindai</div>
+          <div>Arahkan kamera ke barcode atau ketuk kotak hijau.</div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn-outline" id="btn-cart-count" onclick="goTo('screen-cart')">🛒 Lihat Keranjang (4 Item)</button>
+      </div>
+    </section>
+
+    <!-- LAYAR 3: KERANJANG SAYA -->
+    <section id="screen-cart" class="screen">
+      <div class="app-header">
+        <button class="icon-btn" onclick="goTo('screen-scan')">←</button>
+        <div class="header-title">Keranjang Saya</div>
+        <button class="icon-btn" style="font-size:12px; color:var(--primary-dark);" onclick="goTo('screen-scan')">+ Scan</button>
+      </div>
+      <div class="content">
+        <div class="card" id="cart-list"></div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px;">
+            <span>Subtotal</span><span id="subtotal-text">Rp 27.200</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:10px;">
+            <span>Diskon</span><span style="color:var(--primary-dark);">Rp 0</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:800; border-top:1px solid var(--border); padding-top:10px;">
+            <span>Total Pembayaran</span><span id="total-text">Rp 27.200</span>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn-primary" id="btn-to-pay" onclick="goTo('screen-pay')">Lanjut Pembayaran</button>
+      </div>
+    </section>
+
+    <!-- LAYAR 4: PEMBAYARAN QRIS -->
+    <section id="screen-pay" class="screen">
+      <div class="app-header">
+        <button class="icon-btn" onclick="goTo('screen-cart')">←</button>
+        <div class="header-title">Pilih Pembayaran</div>
+        <span style="font-size:12px; color:#DC2626; font-weight:700;" id="qris-timer">04:59</span>
+      </div>
+      <div class="content">
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">Total Tagihan</div>
+          <div style="font-size:24px; font-weight:800; margin-top:4px;" id="pay-total">Rp 27.200</div>
+        </div>
+        <div class="card" style="border:1.5px solid var(--primary); background:var(--primary-light);">
+          <div style="font-size:14px; font-weight:800; color:#065F46;">✓ QRIS Instan</div>
+          <div style="font-size:11px; color:#047857;">GoPay, OVO, DANA, ShopeePay, Mobile Banking</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:13px; font-weight:700;">Pindai Kode QRIS di Bawah Ini</div>
+          <div class="qr-box">[ KODE QRIS ]<br>NMID: ID1020268899</div>
+          <div style="font-size:11px; color:var(--muted);">Selesaikan pembayaran sebelum batas waktu habis</div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn-primary" onclick="goTo('screen-receipt')">Bayar Sekarang (Konfirmasi)</button>
+      </div>
+    </section>
+
+    <!-- LAYAR 5: STRUK & EXIT PASS -->
+    <section id="screen-receipt" class="screen">
+      <div class="app-header">
+        <span style="width:28px;"></span>
+        <div class="header-title">Transaksi Berhasil</div>
+        <span style="color:var(--primary-dark); font-weight:800;">✓</span>
+      </div>
+      <div class="content">
+        <div class="badge-lunas">✓ PEMBAYARAN LUNAS</div>
+        <div class="card">
+          <div style="font-size:13px; font-weight:700;">Supermarket Rejeki - Jakarta</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">No. Transaksi: #SG-20261226-04</div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-top:10px; padding-top:10px; border-top:1px dashed #D1D5DB;">
+            <span>Total Dibayar</span>
+            <span style="color:var(--primary-dark);" id="receipt-total">Rp 27.200</span>
+          </div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="qr-box" style="border-style:solid; border-color:var(--text);">[ QR EXIT PASS ]<br>#SG-2026-PASS</div>
+          <div style="font-size:15px; font-weight:800; color:var(--primary-dark);">EXIT PASS</div>
+          <div style="font-size:11px; color:#4B5563; margin-top:4px; line-height:1.4;">
+            Tunjukkan kode QR ini ke scanner atau petugas di pintu keluar toko
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="btn-primary" onclick="goTo('screen-home')">Kembali ke Beranda</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const cart = [
+      { id: 1, name: 'Indomie Goreng Spesial', price: 3100, qty: 2 },
+      { id: 2, name: 'Teh Botol Sosro 450ml', price: 4500, qty: 1 },
+      { id: 3, name: 'Roti Tawar Kupas', price: 16500, qty: 1 }
+    ];
+
+    let timerInterval = null;
+    let timeLeft = 299;
+
+    const formatRp = (n) => 'Rp ' + n.toLocaleString('id-ID');
+
+    function goTo(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+      if (screenId === 'screen-pay') {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+      renderCart();
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = 299;
+      updateTimerText();
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimerText();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const s = String(timeLeft % 60).padStart(2, '0');
+      document.getElementById('qris-timer').textContent = `${m}:${s}`;
+    }
+
+    function toggleFlash(btn) {
+      btn.style.opacity = btn.style.opacity === '0.5' ? '1' : '0.5';
+    }
+
+    function simulateScan(index) {
+      cart[index].qty += 1;
+      const item = cart[index];
+      document.getElementById('scan-toast').innerHTML =
+        `<div style="font-weight:800;">✓ Berhasil Ditambahkan!</div><div>${item.name} (x${item.qty}) — <b>${formatRp(item.price)}</b></div>`;
+      renderCart();
+    }
+
+    function changeQty(index, delta) {
+      cart[index].qty = Math.max(0, cart[index].qty + delta);
+      renderCart();
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cart-list');
+      let total = 0;
+      let count = 0;
+      list.innerHTML = cart.map((item, i) => {
+        total += item.price * item.qty;
+        count += item.qty;
+        return `
+          <div class="cart-item">
+            <div>
+              <div style="font-size:13px; font-weight:700;">${item.name}</div>
+              <div style="font-size:11px; color:var(--muted);">${formatRp(item.price)} / pcs</div>
+              <div style="font-size:13px; font-weight:800; color:var(--primary-dark); margin-top:4px;">${formatRp(item.price * item.qty)}</div>
+            </div>
+            <div class="qty-control">
+              <button class="qty-btn" style="background:#F3F4F6; color:#374151;" onclick="changeQty(${i}, -1)">-</button>
+              <span style="font-size:13px; font-weight:700;">${item.qty}</span>
+              <button class="qty-btn" style="background:var(--primary); color:#FFF;" onclick="changeQty(${i}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('btn-cart-count').textContent = `🛒 Lihat Keranjang (${count} Item)`;
+      document.getElementById('subtotal-text').textContent = formatRp(total);
+      document.getElementById('total-text').textContent = formatRp(total);
+      document.getElementById('pay-total').textContent = formatRp(total);
+      document.getElementById('receipt-total').textContent = formatRp(total);
+      document.getElementById('btn-to-pay').disabled = count === 0;
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>
